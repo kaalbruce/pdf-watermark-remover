@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearPage · PDF Watermark Remover</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b5bf0'/%3E%3Cpath d='M9 6h9l6 6v14H9z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f7fb; --panel: #fff; --line: #e4e7f0; --text: #171a2b; --muted: #687089;
+    --accent: #5b5bf0; --accent2: #9a4dee; --soft: #eeeefe; --danger: #e5484d; --ok: #18925f;
+    --shadow: 0 1px 2px rgba(20,24,50,.06), 0 8px 28px rgba(20,24,50,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1120; --panel: #181b2e; --line: #2a2e47; --text: #eceefa; --muted: #9aa1bd;
+      --accent: #8080ff; --accent2: #b071ff; --soft: #24264a; --danger: #ff6b70; --ok: #4ccd93;
+      --shadow: 0 8px 28px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: grid; place-items: center; }
+  .brand { font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+  .pill { margin-left: auto; display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:focus-visible, input:focus-visible, #drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .primary { border: 0; color: #fff; font-weight: 600; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+
+  .hero { text-align: center; margin: 30px 0 26px; }
+  .hero h1 { margin: 0 0 8px; font-size: clamp(28px, 4.5vw, 44px); line-height: 1.15; letter-spacing: -.025em; }
+  .hero p { margin: 0; color: var(--muted); font-size: 17px; }
+  #drop { display: block; max-width: 720px; margin: 0 auto; padding: 52px 24px; text-align: center; cursor: pointer; border: 2px dashed var(--line); transition: .15s; }
+  #drop:hover, #drop.over { border-color: var(--accent); background: var(--soft); }
+  #drop svg { color: var(--accent); }
+  #drop strong { display: block; font-size: 18px; margin-top: 10px; }
+  #drop span { color: var(--muted); }
+  #drop .primary { display: inline-block; margin-top: 16px; padding: 10px 22px; border-radius: 10px; color: #fff; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; max-width: 720px; margin: 22px auto 0; padding: 0; list-style: none; }
+  .steps li { padding: 14px 16px; }
+  .steps b { display: block; }
+  .steps span { color: var(--muted); font-size: 13.5px; }
+
+  #status { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 26px; margin: 18px 0; color: var(--muted); }
+  #status.error { color: var(--danger); }
+  #status.done { color: var(--ok); }
+  #status.busy::before { content: ""; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--soft); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #results { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { #results { grid-template-columns: 1fr; } }
+  aside { padding: 18px; position: sticky; top: 16px; }
+  @media (max-width: 860px) { aside { position: static; } }
+  aside h2 { margin: 0; font-size: 17px; }
+  .hint { margin: 2px 0 14px; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
+  #list { display: grid; gap: 10px; max-height: 52vh; overflow: auto; padding: 2px; }
+  .cand { display: flex; gap: 11px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  .cand:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+  .cand input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+  .cand > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+  .cand strong { display: block; font-size: 14px; }
+  .cand small { display: block; color: var(--muted); }
+  .meter { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 12px; color: var(--muted); }
+  .meter span { flex: 1; height: 5px; border-radius: 9px; background: var(--line); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  #go { width: 100%; margin-top: 16px; padding: 12px; }
+  #reset { width: 100%; margin-top: 8px; }
+
+  .viewer { padding: 16px; min-width: 0; }
+  .bar { display: flex; justify-content: center; align-items: center; gap: 14px; margin-bottom: 14px; }
+  #pageno { min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
+  .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  figure { margin: 0; }
+  figcaption { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-weight: 600; font-size: 13.5px; }
+  figcaption i { width: 9px; height: 9px; border-radius: 3px; background: var(--danger); }
+  figure:last-child figcaption i { background: var(--ok); }
+  figure img { display: block; width: 100%; min-height: 160px; background: #fff; border: 1px solid var(--line); border-radius: 10px; transition: opacity .2s; }
+  figure img.loading { opacity: .35; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 20px 26px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/></svg></div>
+  <div class="brand">ClearPage</div>
+  <div class="pill"><i></i>Runs on your computer</div>
+</header>
+
+<main>
+  <div id="home">
+    <div class="hero">
+      <h1>Remove PDF watermarks,<br>after you see them first.</h1>
+      <p>Automatic detection, side-by-side preview, one click to clean every page.</p>
+    </div>
+    <label id="drop" class="card" for="file">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <strong>Drop your PDF here</strong>
+      <span>Up to 100 MB</span><br>
+      <span class="primary">Choose file</span>
+      <input id="file" type="file" accept="application/pdf,.pdf" style="position:absolute;opacity:0;width:1px;height:1px">
+    </label>
+    <ul class="steps">
+      <li class="card"><b>1. Upload</b><span>Pages are scanned for repeating marks.</span></li>
+      <li class="card"><b>2. Review</b><span>See exactly what will be removed.</span></li>
+      <li class="card"><b>3. Download</b><span>Get the cleaned copy of your PDF.</span></li>
+    </ul>
+  </div>
+
+  <div id="status" role="status"></div>
+
+  <section id="results" hidden>
+    <aside class="card">
+      <h2>Detected watermarks</h2>
+      <p class="hint" id="summary"></p>
+      <div id="list"></div>
+      <button id="go" class="primary">Remove &amp; download</button>
+      <button id="reset">Choose another PDF</button>
+    </aside>
+    <div class="card viewer">
+      <div class="bar">
+        <button id="prev" aria-label="Previous page">‹ Prev</button>
+        <span id="pageno"></span>
+        <button id="next" aria-label="Next page">Next ›</button>
+      </div>
+      <div class="views">
+        <figure><figcaption><i></i>Will be removed</figcaption><img id="before" alt="Page with detected watermark highlighted"></figure>
+        <figure><figcaption><i></i>Result</figcaption><img id="after" alt="Page after removal"></figure>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Only remove watermarks from documents you have the right to edit.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let job = null, page = 0, timer;
+
+const say = (text, state = "") => { $("status").textContent = text; $("status").className = state; };
+const selected = () => [...document.querySelectorAll("#list input:checked")].map(i => i.value);
+const show = results => { $("results").hidden = !results; $("home").hidden = results; };
+
+async function upload(file) {
+  if (!file) return;
+  const form = new FormData();
+  form.append("pdf", file);
+  show(false);
+  const began = Date.now();
+  const tick = () => say(`Scanning ${file.name}… ${Math.round((Date.now() - began) / 1000)}s`, "busy");
+  tick();
+  const clock = setInterval(tick, 1000);
+  try {
+    const res = await fetch("/api/upload", { method: "POST", body: form });
+    const data = await res.json();
+    clearInterval(clock);
+    if (!res.ok) return say(data.error, "error");
+    job = data;
+    if (!data.candidates.length) return say(`No watermark found in ${data.pages} page(s).`);
+    $("summary").textContent = `${file.name} · ${data.pages} page(s) scanned in ${data.seconds}s`;
+    $("list").replaceChildren(...data.candidates.map(row));
+    page = data.candidates[0].example_page;
+    say("");
+    show(true);
+    refresh();
+  } catch { say("Upload failed. Is the server still running?", "error"); }
+  finally { clearInterval(clock); }
+}
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function row(c) {
+  const box = el("input", { type: "checkbox", value: c.id, checked: c.selected });
+  box.onchange = () => { clearTimeout(timer); timer = setTimeout(refresh, 150); };
+  const fill = el("i");
+  fill.style.width = c.score + "%";
+  return el("label", { className: "cand" }, box, el("div", {},
+    el("strong", { textContent: c.label }),
+    el("div", { className: "meter" }, el("span", {}, fill), `${c.score}%`),
+    el("small", { textContent: c.reasons.join(" · ") })));
+}
+
+function setImage(img, src) {
+  if (img.getAttribute("src") === src) return;
+  img.classList.add("loading");
+  img.onload = img.onerror = () => img.classList.remove("loading");
+  img.src = src;
+}
+
+function refresh() {
+  const query = selected().map(s => "sel=" + encodeURIComponent(s)).join("&");
+  const base = `/api/preview/${job.id}/${page}?${query}`;
+  setImage($("before"), base + "&mode=before");
+  setImage($("after"), base + "&mode=after");
+  $("pageno").textContent = `Page ${page + 1} of ${job.pages}`;
+  $("prev").disabled = page === 0;
+  $("next").disabled = page === job.pages - 1;
+  $("go").disabled = !selected().length;
+}
+
+$("prev").onclick = () => { page--; refresh(); };
+$("next").onclick = () => { page++; refresh(); };
+$("reset").onclick = () => { job = null; say(""); show(false); };
+$("go").onclick = async () => {
+  $("go").disabled = true;
+  say("Removing…", "busy");
+  try {
+    const res = await fetch("/api/remove/" + job.id, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ selected: selected() })
+    });
+    const data = await res.json();
+    if (!res.ok) return say(data.error, "error");
+    el("a", { href: data.url, download: "" }).click();
+    say("Done. Your cleaned PDF is downloading.", "done");
+  } catch { say("Removal failed.", "error"); }
+  finally { $("go").disabled = false; }
+};
+
+$("file").onchange = e => { upload(e.target.files[0]); e.target.value = ""; };
+window.ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+window.ondragleave = e => { if (!e.relatedTarget) $("drop").classList.remove("over"); };
+window.ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); upload(e.dataTransfer.files[0]); };
+</script>
+</body>
+</html>
